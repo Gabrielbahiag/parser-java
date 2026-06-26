@@ -1,0 +1,1 @@
+@java -jar "C:\Users\aaath\Downloads\jflex-1.9.1\jflex-1.9.1\bin\java-cup-11b.jar" %*

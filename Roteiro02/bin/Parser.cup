@@ -1,0 +1,64 @@
+import java_cup.runtime.*;
+import java.util.Scanner;
+
+parser code {:
+    // Método auxiliar para ler o novo índice do teclado em caso de erro semântico
+    public int obterNovoIndice() {
+        System.out.println("ERRO SEMANTICO: Indice negativo detectado!");
+        System.out.print("Digite um novo indice valido (>= 0): ");
+        java.util.Scanner teclado = new java.util.Scanner(System.in);
+        return teclado.nextInt();
+    }
+:};
+
+/* ----------------- Terminals (Tokens) ----------------- */
+terminal SOMA, SUB, MULT, DIV, MOD, PTVIRG, ABRE_PARENT, FECHA_PARENT;
+terminal PTO, ABRE_COLCH, FECHA_COLCH, IF;
+terminal Integer NUM;
+terminal String IDENT;
+
+/* -------------------- Não-Terminais -------------------- */
+non terminal expr_list, expr_part;
+non terminal Double expr, term, factor, designator;
+
+/* ---------------- Regras de Gramática ---------------- */
+
+expr_list ::= expr_list expr_part
+            | expr_part;
+
+expr_part ::= expr:e PTVIRG {: System.out.println("= " + e); :};
+
+expr ::= expr:e SOMA term:t {: RESULT = e + t; :}
+       | expr:e SUB term:t  {: RESULT = e - t; :}
+       | term:t             {: RESULT = t; :};
+
+term ::= term:t MULT factor:f {: RESULT = t * f; :}
+       | term:t DIV factor:f  {: RESULT = t / f; :}
+       | term:t MOD factor:f  {: RESULT = t % f; :}
+       | factor:f             {: RESULT = f; :};
+
+factor ::= ABRE_PARENT expr:e FECHA_PARENT {: RESULT = e; :}
+         | NUM:n                           {: RESULT = n.doubleValue(); :}
+         | SUB factor:f                    {: RESULT = -f; :} // Aceita números/variáveis negativas
+         | designator:d                    {: RESULT = d; :};
+
+/* Regra do Designator (Estrutura de Variáveis e Vetores) */
+designator ::= IDENT
+               {: 
+                   // Como não há tabela de símbolos, simulamos o valor 1.0 para qualquer variável
+                   RESULT = 1.0; 
+               :}
+             | designator PTO IDENT
+               {: 
+                   RESULT = 1.0; 
+               :}
+             | designator ABRE_COLCH expr:e FECHA_COLCH
+               {:
+                   double idx = e;
+                   // Validação Semântica: Verifica se o índice do vetor é negativo
+                   if (idx < 0) {
+                       int novoIdx = parser.obterNovoIndice();
+                       System.out.println("Indice corrigido para: " + novoIdx);
+                   }
+                   RESULT = 1.0;
+               :};

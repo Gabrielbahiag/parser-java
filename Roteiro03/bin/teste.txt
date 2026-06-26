@@ -1,0 +1,4 @@
+int x;
+float[] vet;
+int a, b, c, d;
+a + b;

@@ -1,0 +1,49 @@
+import java_cup.runtime.*;
+
+/* 1. Action Code primeiro */
+action code {:
+    public void adicionarVariavel(String id, String tipo) {
+        try { TabelaSimbolos.declarar(id, tipo); }
+        catch (Exception e) { System.err.println(e.getMessage()); }
+    }
+    public void checarVariavel(String id) {
+        try { TabelaSimbolos.verificar(id); }
+        catch (Exception e) { System.err.println(e.getMessage()); }
+    }
+:}
+
+/* 2. Terminais */
+terminal SOMA, SUB, MULT, DIV, MOD, PTVIRG, ABRE_PARENT, FECHA_PARENT, PTO, ABRE_COLCH, FECHA_COLCH, IF, ELSE, WHILE, VIRG, IGUAL, ABRE_CHAVE, FECHA_CHAVE, INT, FLOAT;
+terminal Double NUM;
+terminal String IDENT;
+
+/* 3. PRECEDÊNCIA (Deve vir aqui, entre terminais e não-terminais) */
+precedence nonassoc IF;
+precedence nonassoc ELSE;
+precedence left SOMA, SUB;
+precedence left MULT, DIV, MOD;
+
+/* 4. Não-Terminais */
+non terminal program, list, unit, varDecl, varDecl_aux, statement;
+non terminal String type;
+non terminal Double expr, term, factor, designator;
+
+/* 5. Regras (O resto do arquivo permanece igual) */
+program ::= list {: System.out.println("Compilação concluída."); :};
+list ::= list unit | unit;
+unit ::= varDecl PTVIRG | statement;
+
+statement ::= designator:d IGUAL expr:e PTVIRG {: System.out.println("Atribuição: " + d + " = " + e); :}
+            | expr:e PTVIRG {: System.out.println("Expressão: " + e); :}
+            | IF ABRE_PARENT expr FECHA_PARENT ABRE_CHAVE {: TabelaSimbolos.entrarEscopo(); :} statement FECHA_CHAVE {: TabelaSimbolos.sairEscopo(); :}
+            | IF ABRE_PARENT expr FECHA_PARENT ABRE_CHAVE {: TabelaSimbolos.entrarEscopo(); :} statement FECHA_CHAVE ELSE ABRE_CHAVE {: TabelaSimbolos.entrarEscopo(); :} statement FECHA_CHAVE {: TabelaSimbolos.sairEscopo(); TabelaSimbolos.sairEscopo(); :}
+            | WHILE ABRE_PARENT expr FECHA_PARENT ABRE_CHAVE {: TabelaSimbolos.entrarEscopo(); :} statement FECHA_CHAVE {: TabelaSimbolos.sairEscopo(); :};
+
+varDecl ::= type:t IDENT:id {: adicionarVariavel(id, t); :} varDecl_aux;
+varDecl_aux ::= VIRG IDENT:id {: adicionarVariavel(id, "herdeiro"); :} varDecl_aux | ;
+type ::= INT {: RESULT = "int"; :} | FLOAT {: RESULT = "float"; :};
+
+expr ::= expr:e SOMA term:t {: RESULT = e + t; :} | expr:e SUB term:t {: RESULT = e - t; :} | term:t {: RESULT = t; :};
+term ::= term:t MULT factor:f {: RESULT = t * f; :} | term:t DIV factor:f {: RESULT = t / f; :} | term:t MOD factor:f {: RESULT = t % f; :} | factor:f {: RESULT = f; :};
+factor ::= ABRE_PARENT expr:e FECHA_PARENT {: RESULT = e; :} | NUM:n {: RESULT = n; :} | SUB factor:f {: RESULT = -f; :} | designator:d {: RESULT = d; :};
+designator ::= IDENT:id {: checarVariavel(id); RESULT = 1.0; :} | designator:d PTO IDENT:id {: checarVariavel(id); RESULT = 1.0; :} | designator:d ABRE_COLCH expr:e FECHA_COLCH {: RESULT = 1.0; :};

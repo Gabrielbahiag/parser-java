@@ -1,0 +1,37 @@
+import java_cup.runtime.*;
+action code {:
+    public void adicionarVariavel(String id, String tipo) {
+        try { TabelaSimbolos.declarar(id, tipo); }
+        catch (Exception e) { System.err.println(e.getMessage()); }
+    }
+    public void checarVariavel(String id) {
+        try { TabelaSimbolos.verificar(id); }
+        catch (Exception e) { System.err.println(e.getMessage()); }
+    }
+:};
+
+terminal SOMA, SUB, MULT, DIV, MOD, PTVIRG, ABRE_PARENT, FECHA_PARENT, PTO, ABRE_COLCH, FECHA_COLCH, IF, ELSE, VIRG, IGUAL, ABRE_CHAVE, FECHA_CHAVE, INT, FLOAT;
+terminal Double NUM;
+terminal String IDENT;
+
+non terminal program, list, unit, varDecl, varDecl_aux, statement;
+non terminal String type;
+non terminal Double expr, term, factor, designator;
+
+program ::= list;
+list ::= list unit | unit;
+unit ::= varDecl PTVIRG | statement;
+
+statement ::= designator:d IGUAL expr:e PTVIRG {: System.out.println("Atribuicao ok"); :}
+            | expr:e PTVIRG {: System.out.println("Exp ok"); :}
+            | IF ABRE_PARENT expr FECHA_PARENT ABRE_CHAVE statement FECHA_CHAVE {: System.out.println("IF ok"); :}
+            | IF ABRE_PARENT expr FECHA_PARENT ABRE_CHAVE statement FECHA_CHAVE ELSE ABRE_CHAVE statement FECHA_CHAVE {: System.out.println("IF-ELSE ok"); :};
+
+varDecl ::= type:t IDENT:id {: adicionarVariavel(id, t); :} varDecl_aux;
+varDecl_aux ::= VIRG IDENT:id {: adicionarVariavel(id, "herdeiro"); :} varDecl_aux | ;
+type ::= INT {: RESULT = "int"; :} | FLOAT {: RESULT = "float"; :};
+
+expr ::= expr SOMA term | expr SUB term | term;
+term ::= term MULT factor | term DIV factor | term MOD factor | factor;
+factor ::= ABRE_PARENT expr FECHA_PARENT | NUM | SUB factor | designator;
+designator ::= IDENT:id {: checarVariavel(id); RESULT = 1.0; :} | designator PTO IDENT:id {: checarVariavel(id); RESULT = 1.0; :} | designator ABRE_COLCH expr FECHA_COLCH {: RESULT = 1.0; :};

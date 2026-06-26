@@ -1,0 +1,33 @@
+import java_cup.runtime.*;
+
+/* ----------------- Terminais (Tokens) ----------------- */
+terminal SOMA, SUB, MULT, DIV, MOD, PTVIRG, ABRE_PARENT, FECHA_PARENT;
+terminal Integer NUM;
+
+/* -------------------- Não-Terminais -------------------- */
+non terminal expr_list, expr_part;
+non terminal Integer expr, term, factor;
+
+/* ---------------- Regras de Gramática ---------------- */
+
+// Permite processar uma ou mais expressões terminadas em ponto e vírgula
+expr_list ::= expr_list expr_part
+            | expr_part;
+
+// Executa a ação de imprimir o resultado calculado assim que encontra o ponto e vírgula
+expr_part ::= expr:e PTVIRG {: System.out.println("Resultado = " + e); :};
+
+// Regra para Expressões (Soma e Subtração) - Menor precedência
+expr ::= expr:e SOMA term:t {: RESULT = e + t; :}
+       | expr:e SUB term:t  {: RESULT = e - t; :}
+       | term:t             {: RESULT = t; :};
+
+// Regra para Termos (Multiplicação, Divisão e Módulo) - Média precedência
+term ::= term:t MULT factor:f {: RESULT = t * f; :}
+       | term:t DIV factor:f  {: RESULT = t / f; :}
+       | term:t MOD factor:f  {: RESULT = t % f; :}   /* O operador MOD possui a mesma precedência de MULT e DIV */
+       | factor:f             {: RESULT = f; :};
+
+// Regra para Fatores (Parênteses e Números) - Maior precedência
+factor ::= ABRE_PARENT expr:e FECHA_PARENT {: RESULT = e; :}
+         | NUM:n                           {: RESULT = n; :};

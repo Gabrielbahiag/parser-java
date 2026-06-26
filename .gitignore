@@ -1,0 +1,5 @@
+# Artefatos de compilação Java
+*.class
+
+# Backups gerados por ferramentas (JFlex)
+*.java~
